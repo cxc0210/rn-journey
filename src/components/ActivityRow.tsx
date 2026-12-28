@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useAppTheme } from "@/theme";
 import type { Activity, ActivityType } from "@/types";
@@ -16,13 +16,22 @@ function formatActivityDate(iso: string) {
 
 interface ActivityRowProps {
   activity: Activity;
+  onPress?: () => void;
 }
 
-export function ActivityRow({ activity }: ActivityRowProps) {
+export function ActivityRow({ activity, onPress }: ActivityRowProps) {
   const { colors } = useAppTheme();
 
   return (
-    <View style={[styles.row, { backgroundColor: colors.surface }]}>
+    <Pressable
+      accessibilityRole={onPress ? "button" : undefined}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: colors.surface },
+        pressed && onPress ? styles.pressed : null,
+      ]}
+    >
       <View style={[styles.iconWrap, { backgroundColor: colors.iconSurface }]}>
         <Text style={styles.icon}>{activityIcon[activity.type]}</Text>
       </View>
@@ -37,7 +46,10 @@ export function ActivityRow({ activity }: ActivityRowProps) {
           {formatActivityDate(activity.createdAt)}
         </Text>
       </View>
-    </View>
+      {onPress ? (
+        <Text style={[styles.chevron, { color: colors.textMuted }]}>›</Text>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -48,6 +60,9 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 16,
     borderRadius: 16,
+  },
+  pressed: {
+    opacity: 0.75,
   },
   iconWrap: {
     width: 40,
@@ -69,5 +84,8 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: 12,
+  },
+  chevron: {
+    fontSize: 22,
   },
 });
