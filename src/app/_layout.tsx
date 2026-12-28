@@ -1,9 +1,31 @@
+import { useEffect } from "react";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 
-import { useAppTheme } from "@/theme";
+import { AppThemeProvider, useAppTheme } from "@/theme";
+
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
-  const { colors } = useAppTheme();
+  return (
+    <AppThemeProvider>
+      <RootNavigator />
+    </AppThemeProvider>
+  );
+}
+
+function RootNavigator() {
+  const { colors, isReady } = useAppTheme();
+
+  useEffect(() => {
+    if (isReady) {
+      void SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [isReady]);
+
+  if (!isReady) {
+    return null;
+  }
 
   return (
     <Stack

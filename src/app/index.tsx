@@ -2,6 +2,7 @@ import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
   FlatList,
+  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -14,7 +15,7 @@ import { ProfileHeader } from "@/components/ProfileHeader";
 import { SettingRow } from "@/components/SettingRow";
 import { StatCard } from "@/components/StatCard";
 import { useAppTheme } from "@/theme";
-import type { Activity, UserProfile } from "@/types";
+import type { Activity, ThemeMode, UserProfile } from "@/types";
 
 const user: UserProfile = {
   id: "u_001",
@@ -61,13 +62,24 @@ const activities: Activity[] = [
   },
 ];
 
+const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
+  { value: "system", label: "跟随系统" },
+  { value: "light", label: "浅色" },
+  { value: "dark", label: "深色" },
+];
+
 function ActivitySeparator() {
   return <View style={styles.activitySeparator} />;
 }
 
 export default function Index() {
   const { width } = useWindowDimensions();
-  const { colors, statusBarStyle } = useAppTheme();
+  const {
+    colors,
+    statusBarStyle,
+    mode: themeMode,
+    setMode: setThemeMode,
+  } = useAppTheme();
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
@@ -82,6 +94,53 @@ export default function Index() {
         {user.stats.map((stat) => (
           <StatCard key={stat.id} stat={stat} />
         ))}
+      </View>
+
+      <View>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          外观
+        </Text>
+        <View style={[styles.section, { backgroundColor: colors.surface }]}>
+          <View style={styles.themeOptions}>
+            {THEME_OPTIONS.map((option) => {
+              const isActive = themeMode === option.value;
+
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isActive }}
+                  onPress={() => setThemeMode(option.value)}
+                  style={({ pressed }) => [
+                    styles.themeOption,
+                    {
+                      backgroundColor: isActive
+                        ? colors.primary
+                        : colors.surface,
+                      borderColor: isActive
+                        ? colors.primary
+                        : colors.border,
+                    },
+                    pressed && styles.themeOptionPressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.themeOptionText,
+                      {
+                        color: isActive
+                          ? colors.textOnPrimary
+                          : colors.textSecondary,
+                      },
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
       </View>
 
       <View>
@@ -163,6 +222,28 @@ const styles = StyleSheet.create({
   section: {
     paddingHorizontal: 16,
     borderRadius: 16,
+  },
+  themeOptions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    paddingVertical: 16,
+  },
+  themeOption: {
+    flex: 1,
+    minWidth: 72,
+    alignItems: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  themeOptionPressed: {
+    opacity: 0.75,
+  },
+  themeOptionText: {
+    fontSize: 13,
+    fontWeight: "600",
   },
   divider: {
     height: StyleSheet.hairlineWidth,
