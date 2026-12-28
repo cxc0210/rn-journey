@@ -1,12 +1,19 @@
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ActivityRow } from "@/components/ActivityRow";
 import { ProfileHeader } from "@/components/ProfileHeader";
 import { SettingRow } from "@/components/SettingRow";
 import { StatCard } from "@/components/StatCard";
+import { useAppTheme } from "@/theme";
 import type { Activity, UserProfile } from "@/types";
 
 const user: UserProfile = {
@@ -59,8 +66,13 @@ function ActivitySeparator() {
 }
 
 export default function Index() {
+  const { width } = useWindowDimensions();
+  const { colors, statusBarStyle } = useAppTheme();
+
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
+
+  const horizontalPadding = width < 360 ? 16 : width >= 768 ? 32 : 20;
 
   const listHeader = (
     <View style={styles.listHeader}>
@@ -73,14 +85,16 @@ export default function Index() {
       </View>
 
       <View>
-        <Text style={styles.sectionTitle}>偏好设置</Text>
-        <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          偏好设置
+        </Text>
+        <View style={[styles.section, { backgroundColor: colors.surface }]}>
           <SettingRow
             label="通知"
             value={notificationsEnabled}
             onValueChange={setNotificationsEnabled}
           />
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <SettingRow
             label="自动同步"
             value={autoSyncEnabled}
@@ -89,16 +103,24 @@ export default function Index() {
         </View>
       </View>
 
-      <Text style={styles.sectionTitle}>最近活动</Text>
+      <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+        最近活动
+      </Text>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
-      <StatusBar style="dark" />
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={["top", "bottom"]}
+    >
+      <StatusBar style={statusBarStyle} />
       <FlatList
         style={styles.list}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingHorizontal: horizontalPadding },
+        ]}
         data={activities}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <ActivityRow activity={item} />}
@@ -114,13 +136,14 @@ export default function Index() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F6F7FB",
   },
   list: {
     flex: 1,
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
   },
   content: {
-    paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 40,
   },
@@ -129,22 +152,20 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
   },
   sectionTitle: {
     marginBottom: 10,
     fontSize: 16,
     fontWeight: "600",
-    color: "#111827",
   },
   section: {
     paddingHorizontal: 16,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: "#E5E7EB",
   },
   activitySeparator: {
     height: 10,

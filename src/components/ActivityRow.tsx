@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
+import { useAppTheme } from "@/theme";
 import type { Activity, ActivityType } from "@/types";
 
 const activityIcon: Record<ActivityType, string> = {
@@ -18,16 +19,21 @@ interface ActivityRowProps {
 }
 
 export function ActivityRow({ activity }: ActivityRowProps) {
+  const { colors } = useAppTheme();
+
   return (
-    <View style={styles.row}>
-      <View style={styles.iconWrap}>
+    <View style={[styles.row, { backgroundColor: colors.surface }]}>
+      <View style={[styles.iconWrap, { backgroundColor: colors.iconSurface }]}>
         <Text style={styles.icon}>{activityIcon[activity.type]}</Text>
       </View>
       <View style={styles.body}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text
+          style={[styles.title, { color: colors.textPrimary }]}
+          numberOfLines={1}
+        >
           {activity.title}
         </Text>
-        <Text style={styles.date}>
+        <Text style={[styles.date, { color: colors.textMuted }]}>
           {formatActivityDate(activity.createdAt)}
         </Text>
       </View>
@@ -42,7 +48,6 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 16,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
   },
   iconWrap: {
     width: 40,
@@ -50,7 +55,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 20,
-    backgroundColor: "#EFF6FF",
   },
   icon: {
     fontSize: 18,
@@ -62,10 +66,8 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: "500",
-    color: "#111827",
   },
   date: {
     fontSize: 12,
-    color: "#9CA3AF",
   },
 });

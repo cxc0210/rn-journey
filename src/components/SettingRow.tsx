@@ -1,5 +1,7 @@
 import { StyleSheet, Switch, Text, View } from "react-native";
 
+import { useAppTheme } from "@/theme";
+
 interface SettingRowProps {
   label: string;
   value: boolean;
@@ -11,15 +13,19 @@ export function SettingRow({
   value,
   onValueChange,
 }: SettingRowProps) {
+  const { colors } = useAppTheme();
+
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, { color: colors.textPrimary }]}>
+        {label}
+      </Text>
       <Switch
         accessibilityLabel={label}
         value={value}
         onValueChange={onValueChange}
-        trackColor={{ false: "#D1D5DB", true: "#93C5FD" }}
-        thumbColor="#FFFFFF"
+        trackColor={{ false: colors.switchTrackOff, true: colors.switchTrackOn }}
+        thumbColor={colors.switchThumb}
       />
     </View>
   );
@@ -34,6 +40,5 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 15,
-    color: "#111827",
   },
 });
