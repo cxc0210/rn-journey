@@ -46,6 +46,17 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="discover"
+        options={{
+          title: "发现",
+          tabBarIcon: ({ focused }) => (
+            <Text style={[styles.icon, { opacity: focused ? 1 : 0.45 }]}>
+              🛍️
+            </Text>
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: "我的",

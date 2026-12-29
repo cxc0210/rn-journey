@@ -14,6 +14,7 @@ import { ProfileHeader } from "@/components/ProfileHeader";
 import { SettingRow } from "@/components/SettingRow";
 import { StatCard } from "@/components/StatCard";
 import { user } from "@/data/mock";
+import { useAuthStore } from "@/store/auth";
 import { useAppTheme } from "@/theme";
 import type { ThemeMode } from "@/types";
 
@@ -31,6 +32,9 @@ export default function ProfileScreen() {
     mode: themeMode,
     setMode: setThemeMode,
   } = useAppTheme();
+  const authStatus = useAuthStore((state) => state.status);
+  const authUser = useAuthStore((state) => state.user);
+  const authenticatedUser = authStatus === "authenticated" ? authUser : null;
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
@@ -57,6 +61,44 @@ export default function ProfileScreen() {
           {user.stats.map((stat) => (
             <StatCard key={stat.id} stat={stat} />
           ))}
+        </View>
+
+        <View>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+            账号
+          </Text>
+          <View style={[styles.section, { backgroundColor: colors.surface }]}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                if (authenticatedUser) {
+                  router.push("/account");
+                } else {
+                  router.push("/login");
+                }
+              }}
+              style={({ pressed }) => [
+                styles.accountRow,
+                pressed && styles.aboutRowPressed,
+              ]}
+            >
+              <View style={styles.accountInfo}>
+                <Text style={[styles.accountName, { color: colors.textPrimary }]}>
+                  {authenticatedUser
+                    ? `${authenticatedUser.firstName} ${authenticatedUser.lastName}`
+                    : "未登录"}
+                </Text>
+                <Text style={[styles.accountMeta, { color: colors.textSecondary }]}>
+                  {authenticatedUser
+                    ? `@${authenticatedUser.username}`
+                    : "登录后可以管理账号"}
+                </Text>
+              </View>
+              <Text style={[styles.accountAction, { color: colors.primary }]}>
+                {authenticatedUser ? "账号管理 ›" : "登录 / 注册 ›"}
+              </Text>
+            </Pressable>
+          </View>
         </View>
 
         <View>
@@ -180,6 +222,28 @@ const styles = StyleSheet.create({
   section: {
     paddingHorizontal: 16,
     borderRadius: 16,
+  },
+  accountRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingVertical: 14,
+  },
+  accountInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  accountName: {
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  accountMeta: {
+    fontSize: 12,
+  },
+  accountAction: {
+    fontSize: 13,
+    fontWeight: "600",
   },
   themeOptions: {
     flexDirection: "row",

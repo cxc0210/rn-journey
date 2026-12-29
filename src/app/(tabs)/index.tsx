@@ -39,11 +39,10 @@ export default function HomeScreen() {
 
         <View style={[styles.card, { backgroundColor: colors.surface }]}>
           <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
-            第二周：路由与导航
+            第四周：表单与登录态
           </Text>
           <Text style={[styles.cardText, { color: colors.textSecondary }]}>
-            现在已经拆成首页、活动、我的三个 Tab，并把活动列表和详情放进了嵌套
-            Stack。
+            登录和注册表单已接入 RHF 和 Zod，token 存入 SecureStore，账号页已加路由保护。
           </Text>
         </View>
 
