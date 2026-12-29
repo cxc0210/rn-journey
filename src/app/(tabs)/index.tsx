@@ -39,10 +39,10 @@ export default function HomeScreen() {
 
         <View style={[styles.card, { backgroundColor: colors.surface }]}>
           <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
-            第四周：表单与登录态
+            第五周：原生能力与动画
           </Text>
           <Text style={[styles.cardText, { color: colors.textSecondary }]}>
-            登录和注册表单已接入 RHF 和 Zod，token 存入 SecureStore，账号页已加路由保护。
+            本周已完成相册、相机、收藏动画、双击手势、触感和本地通知。
           </Text>
         </View>
 

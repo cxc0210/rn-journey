@@ -2,20 +2,28 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { QueryProvider } from "@/providers/QueryProvider";
+import { configureNotificationHandler } from "@/services/notifications";
 import { useAuthStore } from "@/store/auth";
 import { AppThemeProvider, useAppTheme } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
+  useEffect(() => {
+    configureNotificationHandler();
+  }, []);
+
   return (
-    <AppThemeProvider>
-      <QueryProvider>
-        <RootNavigator />
-      </QueryProvider>
-    </AppThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AppThemeProvider>
+        <QueryProvider>
+          <RootNavigator />
+        </QueryProvider>
+      </AppThemeProvider>
+    </GestureHandlerRootView>
   );
 }
 

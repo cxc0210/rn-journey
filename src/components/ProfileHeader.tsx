@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -9,6 +10,12 @@ import {
 } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
+import { useAvatarPicker } from "@/hooks/useAvatarPicker";
+import {
+  clearAvatar,
+  loadAvatarUri,
+  saveAvatar,
+} from "@/services/avatarStorage";
 import { useAppTheme } from "@/theme";
 import type { UserProfile } from "@/types";
 
@@ -23,9 +30,72 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
   const [profileName, setProfileName] = useState(user.name);
   const [draftName, setDraftName] = useState(user.name);
   const [isEditing, setIsEditing] = useState(false);
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+
+  const { pickFromLibrary, pickFromCamera } = useAvatarPicker();
 
   const avatarSize = width >= 768 ? 112 : 96;
   const isSaveDisabled = draftName.trim().length === 0;
+  const avatarSource = avatarUri ? { uri: avatarUri } : user.avatar;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void loadAvatarUri()
+      .then((uri) => {
+        if (!cancelled && uri) {
+          setAvatarUri(uri);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handlePickAvatar = async (source: "library" | "camera") => {
+    const uri =
+      source === "camera" ? await pickFromCamera() : await pickFromLibrary();
+
+    if (!uri) {
+      return;
+    }
+
+    try {
+      const savedUri = await saveAvatar(uri);
+      setAvatarUri(savedUri);
+    } catch {
+      Alert.alert("保存头像失败", "请稍后重试。");
+    }
+  };
+
+  const showAvatarOptions = () => {
+    Alert.alert("更换头像", "选择图片来源", [
+      {
+        text: "从相册选择",
+        onPress: () => {
+          void handlePickAvatar("library");
+        },
+      },
+      {
+        text: "拍照",
+        onPress: () => {
+          void handlePickAvatar("camera");
+        },
+      },
+      { text: "取消", style: "cancel" },
+    ]);
+  };
+
+  const handleResetAvatar = async () => {
+    try {
+      await clearAvatar();
+      setAvatarUri(null);
+    } catch {
+      Alert.alert("恢复默认头像失败", "请稍后重试。");
+    }
+  };
 
   const handleStartEdit = () => {
     setDraftName(profileName);
@@ -48,7 +118,30 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
 
   return (
     <View style={styles.header}>
-      <Avatar source={user.avatar} size={avatarSize} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="更换头像"
+        accessibilityHint="从相册选择或拍照设置头像"
+        onPress={showAvatarOptions}
+        style={({ pressed }) => [
+          styles.avatarButton,
+          { width: avatarSize, height: avatarSize },
+          pressed && styles.avatarButtonPressed,
+        ]}
+      >
+        <Avatar source={avatarSource} size={avatarSize} />
+        <View
+          style={[
+            styles.avatarCameraBadge,
+            {
+              backgroundColor: colors.primary,
+              borderColor: colors.background,
+            },
+          ]}
+        >
+          <Text style={styles.avatarCameraText}>📷</Text>
+        </View>
+      </Pressable>
 
       {isEditing ? (
         <TextInput
@@ -140,6 +233,25 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
           </Text>
         </Pressable>
       )}
+
+      {avatarUri ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            void handleResetAvatar();
+          }}
+          style={({ pressed }) => [
+            styles.resetAvatarButton,
+            pressed && styles.avatarButtonPressed,
+          ]}
+        >
+          <Text
+            style={[styles.resetAvatarText, { color: colors.textSecondary }]}
+          >
+            恢复默认头像
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -148,6 +260,35 @@ const styles = StyleSheet.create({
   header: {
     alignItems: "center",
     gap: 8,
+  },
+  avatarButton: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarButtonPressed: {
+    opacity: 0.75,
+  },
+  avatarCameraBadge: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 3,
+    borderRadius: 17,
+  },
+  avatarCameraText: {
+    fontSize: 15,
+  },
+  resetAvatarButton: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  resetAvatarText: {
+    fontSize: 12,
+    textDecorationLine: "underline",
   },
   name: {
     marginTop: 4,

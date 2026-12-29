@@ -1,6 +1,9 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Alert,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,9 +17,17 @@ import { ProfileHeader } from "@/components/ProfileHeader";
 import { SettingRow } from "@/components/SettingRow";
 import { StatCard } from "@/components/StatCard";
 import { user } from "@/data/mock";
+import {
+  cancelAllScheduledNotifications,
+  ensureNotificationPermission,
+  getNotificationPermissions,
+  sendTestNotification,
+} from "@/services/notifications";
 import { useAuthStore } from "@/store/auth";
 import { useAppTheme } from "@/theme";
 import type { ThemeMode } from "@/types";
+
+const NOTIFICATION_SETTING_KEY = "settings.notificationsEnabled";
 
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: "system", label: "跟随系统" },
@@ -36,10 +47,108 @@ export default function ProfileScreen() {
   const authUser = useAuthStore((state) => state.user);
   const authenticatedUser = authStatus === "authenticated" ? authUser : null;
 
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [autoSyncEnabled, setAutoSyncEnabled] = useState(true);
 
   const horizontalPadding = width < 360 ? 16 : width >= 768 ? 32 : 20;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void Promise.all([
+      AsyncStorage.getItem(NOTIFICATION_SETTING_KEY),
+      getNotificationPermissions(),
+    ])
+      .then(([storedValue, permissions]) => {
+        if (cancelled) {
+          return;
+        }
+
+        const enabled =
+          storedValue === null
+            ? permissions.granted
+            : storedValue === "true" && permissions.granted;
+
+        setNotificationsEnabled(enabled);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const showNotificationPermissionAlert = (canAskAgain: boolean) => {
+    if (canAskAgain) {
+      Alert.alert(
+        "需要通知权限",
+        "请允许 rn-journey 发送通知，才能接收本地提醒。",
+      );
+      return;
+    }
+
+    Alert.alert(
+      "需要通知权限",
+      "请在系统设置中允许 rn-journey 发送通知。",
+      [
+        { text: "取消", style: "cancel" },
+        {
+          text: "去设置",
+          onPress: () => {
+            void Linking.openSettings();
+          },
+        },
+      ],
+    );
+  };
+
+  const handleNotificationsChange = async (value: boolean) => {
+    if (!value) {
+      setNotificationsEnabled(false);
+      void AsyncStorage.setItem(
+        NOTIFICATION_SETTING_KEY,
+        "false",
+      ).catch(() => {});
+      void cancelAllScheduledNotifications().catch(() => {});
+      return;
+    }
+
+    try {
+      const permissions = await ensureNotificationPermission();
+
+      setNotificationsEnabled(permissions.granted);
+      void AsyncStorage.setItem(
+        NOTIFICATION_SETTING_KEY,
+        String(permissions.granted),
+      ).catch(() => {});
+
+      if (!permissions.granted) {
+        showNotificationPermissionAlert(permissions.canAskAgain);
+      }
+    } catch {
+      setNotificationsEnabled(false);
+      Alert.alert("通知设置失败", "请稍后重试。");
+    }
+  };
+
+  const handleSendTestNotification = async () => {
+    try {
+      const result = await sendTestNotification();
+
+      if (result.scheduled) {
+        return;
+      }
+
+      setNotificationsEnabled(false);
+      void AsyncStorage.setItem(
+        NOTIFICATION_SETTING_KEY,
+        "false",
+      ).catch(() => {});
+      showNotificationPermissionAlert(result.canAskAgain);
+    } catch {
+      Alert.alert("发送测试通知失败", "请稍后重试。");
+    }
+  };
 
   return (
     <SafeAreaView
@@ -156,8 +265,44 @@ export default function ProfileScreen() {
             <SettingRow
               label="通知"
               value={notificationsEnabled}
-              onValueChange={setNotificationsEnabled}
+              onValueChange={(value) => {
+                void handleNotificationsChange(value);
+              }}
             />
+            {notificationsEnabled ? (
+              <>
+                <View
+                  style={[styles.divider, { backgroundColor: colors.border }]}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    void handleSendTestNotification();
+                  }}
+                  style={({ pressed }) => [
+                    styles.notificationTestRow,
+                    pressed && styles.aboutRowPressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.notificationTestLabel,
+                      { color: colors.textPrimary },
+                    ]}
+                  >
+                    发送测试通知
+                  </Text>
+                  <Text
+                    style={[
+                      styles.notificationTestMeta,
+                      { color: colors.textSecondary },
+                    ]}
+                  >
+                    3 秒后提醒
+                  </Text>
+                </Pressable>
+              </>
+            ) : null}
             <View style={[styles.divider, { backgroundColor: colors.border }]} />
             <SettingRow
               label="自动同步"
@@ -269,6 +414,18 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
+  },
+  notificationTestRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 16,
+  },
+  notificationTestLabel: {
+    fontSize: 15,
+  },
+  notificationTestMeta: {
+    fontSize: 12,
   },
   aboutRow: {
     flexDirection: "row",

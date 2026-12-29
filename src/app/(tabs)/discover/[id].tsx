@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
+import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -10,9 +12,12 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 
 import { ApiError } from "@/api/client";
 import { fetchProduct } from "@/api/products";
+import { FavoriteBurst } from "@/components/FavoriteBurst";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { useFavoritesStore } from "@/store/favorites";
 import { useAppTheme } from "@/theme";
 
@@ -30,6 +35,35 @@ export default function ProductDetailScreen() {
     hasId ? state.ids.includes(productId) : false,
   );
   const toggleFavorite = useFavoritesStore((state) => state.toggleFavorite);
+  const [favoriteBurst, setFavoriteBurst] = useState({
+    key: 0,
+    isFavorite: false,
+  });
+
+  const doubleTapGesture = useMemo(
+    () =>
+      Gesture.Tap()
+        .numberOfTaps(2)
+        .maxDuration(300)
+        .maxDelay(300)
+        .runOnJS(true)
+        .onEnd((_event, success) => {
+          if (!success) {
+            return;
+          }
+
+          const nextIsFavorite = !isFavorite;
+          toggleFavorite(productId);
+          setFavoriteBurst((current) => ({
+            key: current.key + 1,
+            isFavorite: nextIsFavorite,
+          }));
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+            () => {},
+          );
+        }),
+    [isFavorite, productId, toggleFavorite],
+  );
 
   const {
     data: product,
@@ -140,14 +174,20 @@ export default function ProductDetailScreen() {
       ]}
       showsVerticalScrollIndicator={false}
     >
-      <View style={[styles.imageCard, { backgroundColor: colors.surface }]}>
-        <Image
-          source={{ uri: imageUri }}
-          style={[styles.heroImage, { backgroundColor: colors.border }]}
-          contentFit="contain"
-          transition={200}
-        />
-      </View>
+      <GestureDetector gesture={doubleTapGesture}>
+        <View style={[styles.imageCard, { backgroundColor: colors.surface }]}>
+          <Image
+            source={{ uri: imageUri }}
+            style={[styles.heroImage, { backgroundColor: colors.border }]}
+            contentFit="contain"
+            transition={200}
+          />
+          <FavoriteBurst
+            trigger={favoriteBurst.key}
+            isFavorite={favoriteBurst.isFavorite}
+          />
+        </View>
+      </GestureDetector>
 
       <View style={[styles.card, { backgroundColor: colors.surface }]}>
         <Text style={[styles.category, { color: colors.textSecondary }]}>
@@ -175,33 +215,16 @@ export default function ProductDetailScreen() {
           {product.description}
         </Text>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={isFavorite ? "取消收藏" : "收藏"}
-          accessibilityState={{ selected: isFavorite }}
+        <Text style={[styles.gestureHint, { color: colors.textMuted }]}>
+          双击商品图片也可以收藏 / 取消收藏
+        </Text>
+
+        <FavoriteButton
+          isFavorite={isFavorite}
           onPress={() => {
             toggleFavorite(productId);
           }}
-          style={({ pressed }) => [
-            styles.favoriteButton,
-            {
-              backgroundColor: isFavorite ? colors.primary : colors.background,
-              borderColor: isFavorite ? colors.primary : colors.border,
-              opacity: pressed ? 0.75 : 1,
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.favoriteButtonText,
-              {
-                color: isFavorite ? colors.textOnPrimary : colors.textPrimary,
-              },
-            ]}
-          >
-            {isFavorite ? "♥ 已收藏" : "♡ 收藏"}
-          </Text>
-        </Pressable>
+        />
       </View>
     </ScrollView>
   );
@@ -261,17 +284,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
   },
-  favoriteButton: {
-    alignSelf: "flex-start",
-    marginTop: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderWidth: 1,
-    borderRadius: 999,
-  },
-  favoriteButtonText: {
-    fontSize: 15,
-    fontWeight: "600",
+  gestureHint: {
+    fontSize: 12,
   },
   state: {
     flex: 1,

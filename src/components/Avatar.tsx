@@ -1,5 +1,6 @@
-import { Image, StyleSheet } from "react-native";
+import { Image, type ImageSource } from "expo-image";
 import type { ImageSourcePropType } from "react-native";
+import { StyleSheet } from "react-native";
 
 import { useAppTheme } from "@/theme";
 
@@ -13,8 +14,7 @@ export function Avatar({ source, size = 96 }: AvatarProps) {
 
   return (
     <Image
-      source={source}
-      resizeMode="cover"
+      source={source as ImageSource | number}
       style={[
         styles.avatar,
         {
@@ -25,6 +25,8 @@ export function Avatar({ source, size = 96 }: AvatarProps) {
           backgroundColor: colors.avatarBackground,
         },
       ]}
+      contentFit="cover"
+      transition={150}
     />
   );
 }
